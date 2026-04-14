@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cart</title>
+</head>
+<body>
+
+<h2>Your Cart</h2>
+
+<table border="1" cellpadding="10">
+<tr>
+    <th>Product</th>
+    <th>Price</th>
+    <th>Quantity</th>
+    <th>Total</th>
+</tr>
+
+{% for item in cart_items %}
+<tr>
+    <td>{{ item.name }}</td>
+    <td>₹{{ item.price }}</td>
+    <td>{{ item.quantity }}</td>
+    <td>₹{{ item.total }}</td>
+</tr>
+{% endfor %}
+
+</table>
+
+<h3>Grand Total: ₹{{ grand_total }}</h3>
+
+<form action="/checkout" method="POST">
+    <button type="submit">Place Order</button>
+</form>
+
+</body>
+</html>

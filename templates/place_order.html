@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Products</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        .grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            width: 220px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .card h3 {
+            margin: 10px 0;
+        }
+
+        .card p {
+            margin: 5px 0;
+        }
+
+        input {
+            width: 80%;
+            padding: 5px;
+            margin: 10px 0;
+        }
+
+        button {
+            padding: 8px 15px;
+            background: green;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: darkgreen;
+        }
+    </style>
+
+</head>
+<body>
+
+<h2> Products</h2>
+
+<div class="grid">
+
+    {% for p in products %}
+    <div class="card">
+
+        <!-- Image (temporary placeholder) -->
+        <img src="https://via.placeholder.com/200" alt="product">
+
+        <h3>{{ p[1] }}</h3>
+
+        <p>💰 Price: ₹{{ p[3] }}</p>
+        <p>📦 Stock: {{ p[2] }}</p>
+
+        <form method="POST">
+            <input type="hidden" name="product_id" value="{{ p[0] }}">
+            
+            <input type="number" name="quantity" min="1" placeholder="Qty" required>
+
+            <button type="submit">Add</button>
+        </form>
+
+    </div>
+    {% endfor %}
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Place Order</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            text-align: center;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            margin: 50px auto;
+            width: 400px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px gray;
+        }
+
+        select, input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: green;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: darkgreen;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Place Order</h2>
+
+<form method="POST">
+
+    <!-- Select Product -->
+    <label>Choose Product:</label>
+    <select name="product_id" required>
+        {% for p in products %}
+        <option value="{{ p[0] }}">
+            {{ p[1] }} | Price: ₹{{ p[3] }} | Stock: {{ p[2] }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <br><br>
+
+    <!-- Quantity -->
+    <label>Enter Quantity:</label>
+   <!-- <input type="number" name="quantity" min="1" required>-->
+
+    <input type="number" name="quantity" min="1" max="50" required>
+
+    <br><br>
+
+    <button type="submit">Place Order</button>
+
+</form>
+
+</body>
+</html>
+---------------------------------product_routes.py_____
+from flask import Blueprint, render_template, request, redirect, url_for
+from db import get_db
+
+product_bp = Blueprint("product", __name__)
+
+@product_bp.route("/place_order", methods=["GET", "POST"])
+def place_order():
+    conn = get_db()
+    cursor = conn.cursor()
+
+    if request.method == "GET":
+        cursor.execute("SELECT * FROM products")
+        products = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return render_template("place_order.html", products=products)
+
+    if request.method == "POST":
+        try:
+            user_id = 1  # temporary
+            product_id = int(request.form["product_id"])
+            quantity = int(request.form["quantity"])
+        
+        
+            # 🔹 Start transaction
+            conn.start_transaction()
+
+            # 1️⃣ Get product details
+            cursor.execute(
+                "SELECT price, quantity_in_stock FROM products WHERE id=%s",
+                (product_id,)
+            )
+            product = cursor.fetchone()
+
+            if not product:
+                return "Product not found!"
+
+            price, stock = product
+
+            if quantity > stock:
+                return "Not enough stock!"
+            
+            if quantity <= 0:
+                return "Invalid quantity!"
+            total_amount = price * quantity
+
+            # 2️⃣ Insert into orders
+            cursor.execute(
+                "INSERT INTO orders (user_id, total_amount, status) VALUES (%s, %s, %s)",
+                (user_id, total_amount, "pending")
+            )
+
+            order_id = cursor.lastrowid
+
+            # 3️⃣ Insert into order_items
+            cursor.execute(
+                "INSERT INTO order_items (order_id, product_id, quantity) VALUES (%s, %s, %s)",
+                (order_id, product_id, quantity)
+            )
+
+            # 4️⃣ Reduce stock
+            cursor.execute(
+                "UPDATE products SET quantity_in_stock = quantity_in_stock - %s WHERE id = %s",
+                (quantity, product_id)
+            )
+
+            # 🔹 Commit everything
+            conn.commit()
+
+            return "✅ Order placed successfully!"
+
+        except Exception as e:
+            conn.rollback()  # 🔥 undo everything if error
+            return f"Error: {str(e)}"
+
+        finally:
+            cursor.close()
+            conn.close()
+            
+   
